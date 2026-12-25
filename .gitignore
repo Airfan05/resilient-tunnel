@@ -1,0 +1,9 @@
+bin/
+*.exe
+*.exe~
+*.log
+*.test
+*.out
+published_site/__pycache__/
+__pycache__/
+.DS_Store

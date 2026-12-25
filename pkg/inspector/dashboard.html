@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resilient Tunnel Hub & Website Publisher</title>
+  <style>
+    :root {
+      --bg-dark: #0b0f17;
+      --bg-card: #131b29;
+      --bg-card-hover: #1c273a;
+      --border: #223048;
+      --border-focus: #3b82f6;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --accent-purple: #8b5cf6;
+      --code-bg: #080c13;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Top Bar */
+    header {
+      background-color: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.5px;
+      white-space: nowrap;
+    }
+    .brand .logo-icon {
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    /* Top Link & Interactive QR Center Bar */
+    .top-link-bar {
+      display: flex;
+      align-items: center;
+      background: #080c13;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px 8px;
+      gap: 8px;
+      flex: 1;
+      max-width: 780px;
+      position: relative;
+    }
+    .link-pills {
+      display: flex;
+      gap: 4px;
+    }
+    .pill-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .pill-btn:hover { background: rgba(255, 255, 255, 0.1); color: var(--text); }
+    .pill-btn.active {
+      background: rgba(59, 130, 246, 0.2);
+      border-color: rgba(59, 130, 246, 0.5);
+      color: #60a5fa;
+    }
+    .url-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #38bdf8;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 0.85rem;
+      font-weight: 600;
+      outline: none;
+      min-width: 180px;
+    }
+    .qr-badge-btn {
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: #f8fafc;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .qr-badge-btn:hover { background: #334155; border-color: var(--primary); }
+
+    /* Floating QR Popover */
+    .qr-popover {
+      display: none;
+      position: absolute;
+      top: 48px;
+      right: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border-focus);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.8);
+      z-index: 1000;
+      text-align: center;
+      width: 250px;
+    }
+    .qr-popover.open { display: block; }
+    .qr-popover img {
+      width: 200px;
+      height: 200px;
+      border-radius: 8px;
+      background: white;
+      padding: 8px;
+      display: block;
+      margin: 0 auto 10px auto;
+    }
+    .qr-popover-text {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      word-break: break-all;
+    }
+
+    .btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+    .btn-secondary:hover { background: var(--bg-card-hover); color: var(--text); }
+    .btn-success { background: var(--success); }
+    .btn-success:hover { background: #059669; }
+    .btn-purple { background: var(--accent-purple); }
+    .btn-purple:hover { background: #7c3aed; }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 0 16px;
+    }
+    .tab-btn {
+      padding: 10px 18px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    /* Main Container */
+    .app-body {
+      display: flex;
+      flex: 1;
+      height: calc(100vh - 105px);
+      overflow: hidden;
+    }
+
+    /* View: Requests Inspector */
+    .view-pane { display: none; width: 100%; height: 100%; }
+    .view-pane.active { display: flex; }
+
+    /* Sidebar: Requests List */
+    .sidebar {
+      width: 360px;
+      min-width: 300px;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-card);
+    }
+    .search-bar { padding: 12px; border-bottom: 1px solid var(--border); }
+    .input-field {
+      width: 100%;
+      background: var(--bg-dark);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      outline: none;
+    }
+    .input-field:focus { border-color: var(--border-focus); }
+
+    .requests-list { flex: 1; overflow-y: auto; list-style: none; }
+    .req-item {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: background 0.15s;
+    }
+    .req-item:hover { background: var(--bg-card-hover); }
+    .req-item.active { background: #1a2638; border-left: 4px solid var(--primary); }
+    .req-item-top { display: flex; align-items: center; justify-content: space-between; }
+    .method-badge {
+      font-size: 0.7rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; font-family: monospace;
+    }
+    .method-GET { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+    .method-POST { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+    .method-PUT { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .method-DELETE { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+
+    .status-badge { font-size: 0.72rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; font-family: monospace; }
+    .status-2xx { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+    .status-4xx { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+    .status-5xx { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+
+    .req-path {
+      font-family: monospace; font-size: 0.85rem; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .req-meta { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); }
+
+    /* Right Pane */
+    .details-pane { flex: 1; display: flex; flex-direction: column; background: var(--bg-dark); overflow-y: auto; }
+    .details-toolbar {
+      padding: 12px 20px; background: var(--bg-card); border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;
+    }
+    .details-content { padding: 20px; display: flex; flex-direction: column; gap: 20px; overflow-y: auto; }
+    .empty-state { margin: auto; text-align: center; color: var(--text-muted); padding: 40px; }
+
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .card-header {
+      padding: 10px 16px; background: rgba(255, 255, 255, 0.02); border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; font-weight: 600;
+    }
+    .card-body { padding: 14px 16px; }
+
+    .key-value-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; font-family: monospace; }
+    .key-value-table tr { border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+    .key-value-table td { padding: 6px 8px; vertical-align: top; }
+    .key-value-table td.key { color: var(--text-muted); width: 180px; }
+    .key-value-table td.val { color: #93c5fd; word-break: break-all; }
+
+    pre.code-block {
+      background: var(--code-bg); border: 1px solid var(--border); padding: 12px; border-radius: 6px;
+      font-family: "JetBrains Mono", Consolas, Menlo, monospace; font-size: 0.82rem; color: #e2e8f0;
+      white-space: pre-wrap; word-break: break-all; max-height: 350px; overflow-y: auto;
+    }
+
+    /* Publisher View */
+    .publisher-container {
+      width: 100%; padding: 24px 30px; display: flex; flex-direction: column; gap: 20px; overflow-y: auto;
+    }
+    .quick-folder-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .folder-input-row {
+      display: flex; gap: 10px; align-items: center;
+    }
+    .drop-zone {
+      border: 2px dashed var(--border-focus);
+      background: rgba(59, 130, 246, 0.04);
+      border-radius: 12px;
+      padding: 36px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .drop-zone:hover {
+      background: rgba(59, 130, 246, 0.1); border-color: #60a5fa;
+    }
+    .file-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 10px;
+    }
+    .file-item-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    #toast {
+      position: fixed; bottom: 24px; right: 24px; background: #1e293b; border: 1px solid var(--primary);
+      color: white; padding: 10px 18px; border-radius: 6px; font-size: 0.85rem; opacity: 0;
+      transform: translateY(10px); transition: all 0.25s; pointer-events: none; z-index: 2000;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header with Interactive URL Bar and Dynamic QR Code -->
+  <header>
+    <div class="brand">
+      <div class="logo-icon">&#x26A1;</div>
+      <span>Resilient Tunnel</span>
+    </div>
+
+    <!-- Center: Interactive URL input & QR generator -->
+    <div class="top-link-bar">
+      <div class="link-pills">
+        <button class="pill-btn active" id="pillGlobal" onclick="selectPresetUrl('global')">🌍 Worldwide</button>
+        <button class="pill-btn" id="pillWifi" onclick="selectPresetUrl('wifi')">📱 Phone Wi-Fi</button>
+        <button class="pill-btn" id="pillLocal" onclick="selectPresetUrl('local')">💻 Local</button>
+      </div>
+
+      <!-- Editable URL Input (User can type or paste ANY link!) -->
+      <input type="text" id="topUrlInput" class="url-input" value="Connecting..." placeholder="Type or paste any URL..." oninput="onUrlInputChanged(this.value)">
+
+      <button class="btn btn-secondary" style="padding:4px 8px; font-size:0.75rem;" title="Copy Link" onclick="copyTopUrl()">&#x2398; Copy</button>
+      <button class="btn btn-secondary" style="padding:4px 8px; font-size:0.75rem;" title="Open in browser" onclick="openTopUrl()">&#x2197; Open</button>
+
+      <!-- Live QR Code Button with Toggle Popover -->
+      <button class="qr-badge-btn" id="qrToggleBtn" onclick="toggleQrPopover()">
+        &#x25A6; <span>QR Code</span>
+      </button>
+
+      <!-- Popover QR Display -->
+      <div class="qr-popover" id="qrPopover">
+        <h4 style="margin-bottom:8px; font-size:0.9rem;">📱 Scan on Your Phone</h4>
+        <img id="popoverQrImg" src="" alt="Live QR Code">
+        <div class="qr-popover-text" id="popoverQrLink">loading...</div>
+      </div>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:8px;">
+      <button class="btn btn-purple" id="publicToggleBtn" onclick="toggleGlobalTunnel()">
+        🌍 Global Access
+      </button>
+      <button class="btn btn-secondary" onclick="clearRequests()">&#x1F5D1; Clear</button>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <div class="nav-tabs">
+    <button class="tab-btn active" id="tabReqsBtn" onclick="switchTab('reqs')">&#x1F50D; Request Inspector</button>
+    <button class="tab-btn" id="tabPubBtn" onclick="switchTab('publisher')">&#x1F680; Publish Website / Folder</button>
+  </div>
+
+  <!-- Main Body -->
+  <div class="app-body">
+    <!-- View 1: Requests Inspector -->
+    <div class="view-pane active" id="viewReqs">
+      <div class="sidebar">
+        <div class="search-bar">
+          <input type="text" id="searchInput" class="input-field" placeholder="Search path, status, body..." oninput="filterRequests()">
+        </div>
+        <ul id="requestsList" class="requests-list"></ul>
+      </div>
+
+      <div class="details-pane" id="detailsPane">
+        <div class="empty-state" id="emptyState">
+          <h3>No Request Selected</h3>
+          <p>Traffic flowing through the tunnel will appear in real time on the left.</p>
+        </div>
+
+        <div id="detailsContent" style="display: none; height: 100%; flex-direction: column;">
+          <div class="details-toolbar">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <span id="detailMethodBadge" class="method-badge">GET</span>
+              <span id="detailPath" style="font-family:monospace; font-weight:600; font-size:1rem;"></span>
+              <span id="detailStatusBadge" class="status-badge">200 OK</span>
+              <span id="detailDuration" style="font-size:0.8rem; color:var(--text-muted);">12ms</span>
+            </div>
+
+            <div style="display:flex; gap:8px;">
+              <button id="replayBtn" class="btn btn-success" onclick="replaySelectedRequest()">
+                &#x21BA; Replay Request
+              </button>
+              <button class="btn btn-secondary" onclick="copyCurl()">
+                &#x2398; Copy cURL
+              </button>
+            </div>
+          </div>
+
+          <div class="details-content">
+            <div class="card">
+              <div class="card-header">General Information</div>
+              <div class="card-body">
+                <table class="key-value-table">
+                  <tr><td class="key">Target Destination</td><td class="val" id="detailTarget"></td></tr>
+                  <tr><td class="key">Timestamp</td><td class="val" id="detailTimestamp"></td></tr>
+                  <tr><td class="key">Stream ID</td><td class="val" id="detailStreamId"></td></tr>
+                  <tr><td class="key">Type</td><td class="val" id="detailIsReplay"></td></tr>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">Request Headers (<span id="reqHeadersCount">0</span>)</div>
+              <div class="card-body">
+                <table class="key-value-table" id="reqHeadersTable"></table>
+              </div>
+            </div>
+
+            <div class="card" id="reqBodyCard">
+              <div class="card-header">
+                <span>Request Body</span>
+                <span id="reqBodySize" style="font-size:0.75rem; color:var(--text-muted)"></span>
+              </div>
+              <div class="card-body">
+                <pre class="code-block" id="reqBodyContent"></pre>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">Response Headers (<span id="respHeadersCount">0</span>)</div>
+              <div class="card-body">
+                <table class="key-value-table" id="respHeadersTable"></table>
+              </div>
+            </div>
+
+            <div class="card" id="respBodyCard">
+              <div class="card-header">Response Body</div>
+              <div class="card-body">
+                <pre class="code-block" id="respBodyContent"></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- View 2: Website & Folder Publisher -->
+    <div class="view-pane" id="viewPublisher">
+      <div class="publisher-container">
+        
+        <!-- Quick Local Folder Publisher -->
+        <div class="quick-folder-box">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <h3 style="font-size:1.15rem; color:var(--text)">📁 Publish Any Local Folder on Your Computer</h3>
+              <p style="color:var(--text-muted); font-size:0.85rem; margin-top:2px;">
+                Point the tunnel directly to your app folder (e.g. <code>./my-site</code>)
+              </p>
+            </div>
+            <button class="btn btn-success" onclick="openTopUrl()">🌐 Open Live Website</button>
+          </div>
+
+          <div class="folder-input-row">
+            <input type="text" id="localFolderPathInput" class="input-field" 
+                   value="./my-site" 
+                   placeholder="Enter full path to folder on your computer...">
+            <button class="btn btn-primary" onclick="publishLocalFolderPath()">🚀 Set as Active Tunnel Folder</button>
+          </div>
+
+          <div id="appDetectionBanner" style="display:none; background:rgba(139,92,246,0.15); border:1px solid rgba(139,92,246,0.3); border-radius:8px; padding:12px; font-size:0.85rem; justify-content:space-between; align-items:center;">
+            <div>
+              <span style="font-weight:700; color:#c084fc;">⚡ Web Application Detected</span>
+              <span id="appDetectionMsg" style="color:var(--text); margin-left:8px;"></span>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-purple" style="font-size:0.78rem;" onclick="startBackendFlask()">🚀 Start Python App</button>
+              <button class="btn btn-secondary" style="font-size:0.78rem;" onclick="switchToStaticMode()">📁 Static Mode</button>
+              <button class="btn btn-secondary" style="font-size:0.78rem;" onclick="proxyBackendPort(5824)">Proxy Port 5824</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recursive Drag & Drop Zone -->
+        <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileUploadInput').click()">
+          <input type="file" id="fileUploadInput" style="display:none" webkitdirectory directory multiple onchange="handleFileInput(this.files)">
+          <div style="font-size:2.8rem; margin-bottom:8px;">📂</div>
+          <h3 style="margin-bottom:6px;">Drag & Drop Entire Folder or Files Here</h3>
+          <p style="color:var(--text-muted); font-size:0.85rem;">
+            Recursively processes nested folders, assets, CSS, and JS (or click to browse a folder)
+          </p>
+          <div id="uploadProgress" style="display:none; margin-top:14px; font-weight:bold; color:#60a5fa;"></div>
+        </div>
+
+        <!-- Published Files List -->
+        <div class="card">
+          <div class="card-header">
+            <span>Currently Hosted Files in: <code id="siteDirPath" style="color:#60a5fa">loading...</code></span>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-secondary" style="padding:2px 8px; font-size:0.75rem;" onclick="publishTemplate('portfolio')">Reset to Portfolio Template</button>
+              <button class="btn btn-secondary" style="padding:2px 8px; font-size:0.75rem;" onclick="loadPublishedFiles()">Refresh</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div id="filesListGrid" class="file-grid">
+              <div style="color:var(--text-muted)">Loading files...</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    let allRequests = [];
+    let activeId = null;
+    let currentStats = {};
+    let activePreset = 'global';
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.innerText = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    function formatTime(isoStr) {
+      const d = new Date(isoStr);
+      return d.toLocaleTimeString();
+    }
+
+    function switchTab(tab) {
+      document.getElementById('tabReqsBtn').classList.toggle('active', tab === 'reqs');
+      document.getElementById('tabPubBtn').classList.toggle('active', tab === 'publisher');
+      document.getElementById('viewReqs').classList.toggle('active', tab === 'reqs');
+      document.getElementById('viewPublisher').classList.toggle('active', tab === 'publisher');
+      if (tab === 'publisher') loadPublishedFiles();
+    }
+
+    // Top Interactive Link Bar & QR code
+    function selectPresetUrl(preset) {
+      activePreset = preset;
+      document.getElementById('pillGlobal').classList.toggle('active', preset === 'global');
+      document.getElementById('pillWifi').classList.toggle('active', preset === 'wifi');
+      document.getElementById('pillLocal').classList.toggle('active', preset === 'local');
+
+      let targetUrl = '';
+      if (preset === 'global') {
+        targetUrl = currentStats.global_url || currentStats.phone_lan_url || currentStats.public_url || '';
+      } else if (preset === 'wifi') {
+        targetUrl = currentStats.phone_lan_url || currentStats.public_url || '';
+      } else {
+        targetUrl = currentStats.public_url || 'http://localhost:8000/t/myapp/';
+      }
+
+      document.getElementById('topUrlInput').value = targetUrl;
+      onUrlInputChanged(targetUrl);
+    }
+
+    function onUrlInputChanged(url) {
+      if (!url) return;
+      const qrApi = 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=6&data=' + encodeURIComponent(url);
+      document.getElementById('popoverQrImg').src = qrApi;
+      document.getElementById('popoverQrLink').innerText = url;
+    }
+
+    function toggleQrPopover() {
+      const popover = document.getElementById('qrPopover');
+      popover.classList.toggle('open');
+    }
+
+    // Close QR popover when clicking outside
+    document.addEventListener('click', (e) => {
+      const popover = document.getElementById('qrPopover');
+      const toggleBtn = document.getElementById('qrToggleBtn');
+      if (!popover.contains(e.target) && !toggleBtn.contains(e.target)) {
+        popover.classList.remove('open');
+      }
+    });
+
+    function copyTopUrl() {
+      const url = document.getElementById('topUrlInput').value;
+      if (url) {
+        navigator.clipboard.writeText(url);
+        showToast('Link copied to clipboard!');
+      }
+    }
+
+    function openTopUrl() {
+      const url = document.getElementById('topUrlInput').value;
+      if (url) window.open(url, '_blank');
+    }
+
+    async function toggleGlobalTunnel() {
+      const btn = document.getElementById('publicToggleBtn');
+      const isCurrentlyOn = currentStats.is_global_on;
+      btn.disabled = true;
+      btn.innerText = '⏳ Connecting...';
+
+      try {
+        const res = await fetch('/api/toggle-public', {
+          method: 'POST',
+          headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ enable: !isCurrentlyOn })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        showToast(isCurrentlyOn ? 'Worldwide tunnel disabled' : 'Worldwide tunnel is LIVE!');
+        await fetchStats();
+      } catch(e) {
+        showToast('Error: ' + e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // Direct Local Folder Publishing
+    async function publishLocalFolderPath() {
+      const pathVal = document.getElementById('localFolderPathInput').value.trim();
+      if (!pathVal) {
+        showToast('Please enter a folder path');
+        return;
+      }
+
+      showToast('Publishing folder: ' + pathVal + '...');
+      try {
+        const res = await fetch('/api/set-site-dir', {
+          method: 'POST',
+          headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ path: pathVal })
+        });
+        const data = await res.json();
+        if (!res.ok || data.error) throw new Error(data.error || 'Failed to publish folder');
+
+        showToast('🎉 Folder published! Site is live.');
+        loadPublishedFiles();
+
+        const banner = document.getElementById('appDetectionBanner');
+        if (data.has_app_py || data.has_pkg_json) {
+          banner.style.display = 'flex';
+          document.getElementById('appDetectionMsg').innerText = 
+            data.has_app_py ? 'Python Flask application detected (app.py)' : 'Node.js application detected (package.json)';
+        } else {
+          banner.style.display = 'none';
+        }
+      } catch(e) {
+        showToast('Error: ' + e.message);
+      }
+    }
+
+    async function proxyBackendPort(port) {
+      try {
+        const res = await fetch('/api/proxy-port', {
+          method: 'POST',
+          headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ port: port, prefix: '/' })
+        });
+        const data = await res.json();
+        showToast('Now proxying tunnel root to localhost:' + port);
+      } catch(e) {
+        showToast('Error: ' + e.message);
+      }
+    }
+
+    async function startBackendFlask() {
+      showToast('⚡ Starting Python Flask backend on port 5824...');
+      try {
+        const res = await fetch('/api/start-backend', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok || data.error) throw new Error(data.error || 'Failed to start backend');
+        showToast('🚀 Python backend started on port 5824! Proxy active.');
+      } catch(e) {
+        showToast('Error: ' + e.message);
+      }
+    }
+
+    async function switchToStaticMode() {
+      showToast('Switching tunnel to Static File mode...');
+      try {
+        const res = await fetch('/api/switch-static', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok || data.error) throw new Error(data.error || 'Failed to switch');
+        showToast('📁 Tunnel root switched to Static Files!');
+      } catch(e) {
+        showToast('Error: ' + e.message);
+      }
+    }
+
+    // HTML5 Recursive Folder Upload Handler
+    const dropZone = document.getElementById('dropZone');
+    dropZone.ondragover = (e) => { e.preventDefault(); dropZone.style.borderColor = '#3b82f6'; };
+    dropZone.ondragleave = () => { dropZone.style.borderColor = 'var(--border-focus)'; };
+    dropZone.ondrop = async (e) => {
+      e.preventDefault();
+      dropZone.style.borderColor = 'var(--border-focus)';
+
+      const items = e.dataTransfer.items;
+      if (items && items.length > 0) {
+        const fileEntries = [];
+        const progressEl = document.getElementById('uploadProgress');
+        progressEl.style.display = 'block';
+        progressEl.innerText = 'Scanning dropped folder files...';
+
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          const entry = item.webkitGetAsEntry ? item.webkitGetAsEntry() : null;
+          if (entry) {
+            await scanFilesRecursively(entry, '', fileEntries);
+          }
+        }
+
+        if (fileEntries.length > 0) {
+          await uploadBatchFiles(fileEntries);
+        } else {
+          // Fallback to standard files list
+          await uploadStandardFiles(e.dataTransfer.files);
+        }
+      } else {
+        await uploadStandardFiles(e.dataTransfer.files);
+      }
+    };
+
+    async function scanFilesRecursively(entry, path, result) {
+      if (entry.isFile) {
+        const file = await new Promise((resolve) => entry.file(resolve));
+        result.push({ file: file, relPath: path + entry.name });
+      } else if (entry.isDirectory) {
+        const dirReader = entry.createReader();
+        const readEntries = async () => {
+          const entries = await new Promise((resolve) => dirReader.readEntries(resolve));
+          if (entries.length > 0) {
+            for (const child of entries) {
+              await scanFilesRecursively(child, path + entry.name + '/', result);
+            }
+            await readEntries();
+          }
+        };
+        await readEntries();
+      }
+    }
+
+    async function uploadBatchFiles(fileEntries) {
+      const progressEl = document.getElementById('uploadProgress');
+      progressEl.style.display = 'block';
+
+      for (let i = 0; i < fileEntries.length; i++) {
+        const item = fileEntries[i];
+        progressEl.innerText = `Uploading [${i + 1}/${fileEntries.length}]: ${item.relPath}...`;
+        const formData = new FormData();
+        formData.append('file', item.file);
+        formData.append('rel_path', item.relPath);
+        await fetch('/api/upload-file', { method: 'POST', body: formData });
+      }
+
+      progressEl.innerText = `✔ Successfully published ${fileEntries.length} files from folder!`;
+      setTimeout(() => { progressEl.style.display = 'none'; }, 3000);
+      showToast('Folder published live!');
+      loadPublishedFiles();
+    }
+
+    async function handleFileInput(files) {
+      const entries = [];
+      for (let i = 0; i < files.length; i++) {
+        entries.push({
+          file: files[i],
+          relPath: files[i].webkitRelativePath || files[i].name
+        });
+      }
+      await uploadBatchFiles(entries);
+    }
+
+    async function uploadStandardFiles(files) {
+      const entries = [];
+      for (let i = 0; i < files.length; i++) {
+        entries.push({ file: files[i], relPath: files[i].name });
+      }
+      await uploadBatchFiles(entries);
+    }
+
+    async function loadPublishedFiles() {
+      try {
+        const res = await fetch('/api/site-files');
+        const data = await res.json();
+        document.getElementById('siteDirPath').innerText = data.site_dir;
+        const banner = document.getElementById('appDetectionBanner');
+        if (data.has_app_py || data.has_pkg_json) {
+          banner.style.display = 'flex';
+          document.getElementById('appDetectionMsg').innerText = 
+            data.has_app_py ? 'Python Flask application detected (app.py)' : 'Node.js application detected (package.json)';
+        } else {
+          banner.style.display = 'none';
+        }
+
+        const grid = document.getElementById('filesListGrid');
+        grid.innerHTML = '';
+
+        if (!data.files || data.files.length === 0) {
+          grid.innerHTML = '<div style="color:var(--text-muted); padding:16px;">No files published yet. Set a folder above or drag and drop files!</div>';
+          return;
+        }
+
+        data.files.forEach(f => {
+          const card = document.createElement('div');
+          card.className = 'file-item-card';
+          card.innerHTML = `
+            <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+              <div style="font-weight:600; font-family:monospace; color:#60a5fa" title="${f.rel_path}">${f.rel_path}</div>
+              <div style="font-size:0.75rem; color:var(--text-muted)">${(f.size / 1024).toFixed(1)} KB</div>
+            </div>
+            <span style="font-size:0.8rem; color:var(--success)">✔ Ready</span>
+          `;
+          grid.appendChild(card);
+        });
+      } catch(e) {}
+    }
+
+    async function publishTemplate(tpl) {
+      showToast('Publishing ' + tpl + ' template...');
+      await fetch('/api/publish-template', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ template: tpl })
+      });
+      showToast('Template published live!');
+      loadPublishedFiles();
+    }
+
+    // Inspector log rendering
+    function renderRequestsList() {
+      const query = document.getElementById('searchInput').value.toLowerCase();
+      const listEl = document.getElementById('requestsList');
+      listEl.innerHTML = '';
+
+      const filtered = allRequests.filter(r => {
+        if (!query) return true;
+        return (r.path && r.path.toLowerCase().includes(query)) ||
+               (r.method && r.method.toLowerCase().includes(query)) ||
+               (r.status_code && r.status_code.toString().includes(query)) ||
+               (r.request_body && r.request_body.toLowerCase().includes(query));
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<li style="padding:20px; text-align:center; color:var(--text-muted); font-size:0.85rem;">No requests captured yet</li>';
+        return;
+      }
+
+      filtered.forEach(req => {
+        const li = document.createElement('li');
+        li.className = 'req-item' + (req.id === activeId ? ' active' : '');
+        li.onclick = () => selectRequest(req.id);
+
+        const statusClass = 'status-' + Math.floor(req.status_code / 100) + 'xx';
+        const methodClass = 'method-' + req.method;
+
+        li.innerHTML = 
+          '<div class="req-item-top">' +
+            '<div style="display:flex; align-items:center; gap:6px;">' +
+              '<span class="method-badge ' + methodClass + '">' + req.method + '</span>' +
+              '<span class="status-badge ' + statusClass + '">' + (req.status_code || '---') + '</span>' +
+            '</div>' +
+            (req.is_replay ? '<span class="replay-tag">REPLAY</span>' : '') +
+          '</div>' +
+          '<div class="req-path" title="' + req.path + (req.query ? '?' + req.query : '') + '">' + req.path + (req.query ? '?' + req.query : '') + '</div>' +
+          '<div class="req-meta">' +
+            '<span>' + formatTime(req.timestamp) + '</span>' +
+            '<span>' + req.duration_ms + 'ms</span>' +
+          '</div>';
+        listEl.appendChild(li);
+      });
+    }
+
+    function selectRequest(id) {
+      activeId = id;
+      const req = allRequests.find(r => r.id === id);
+      if (!req) return;
+
+      document.getElementById('emptyState').style.display = 'none';
+      const detailContainer = document.getElementById('detailsContent');
+      detailContainer.style.display = 'flex';
+
+      document.getElementById('detailMethodBadge').innerText = req.method;
+      document.getElementById('detailMethodBadge').className = 'method-badge method-' + req.method;
+      document.getElementById('detailPath').innerText = req.path + (req.query ? '?' + req.query : '');
+
+      const statusBadge = document.getElementById('detailStatusBadge');
+      statusBadge.innerText = (req.status_code || 0) + ' ' + (req.status || '');
+      statusBadge.className = 'status-badge status-' + Math.floor(req.status_code / 100) + 'xx';
+
+      document.getElementById('detailDuration').innerText = req.duration_ms + 'ms';
+      document.getElementById('detailTarget').innerText = req.target_resolved || req.target_host;
+      document.getElementById('detailTimestamp').innerText = new Date(req.timestamp).toLocaleString();
+      document.getElementById('detailStreamId').innerText = req.stream_id;
+      document.getElementById('detailIsReplay').innerText = req.is_replay ? 'Replayed Webhook' : 'Live Inbound';
+
+      // Request Headers
+      const reqHtable = document.getElementById('reqHeadersTable');
+      reqHtable.innerHTML = '';
+      const reqHeaders = req.request_headers || {};
+      const reqHkeys = Object.keys(reqHeaders);
+      document.getElementById('reqHeadersCount').innerText = reqHkeys.length;
+      reqHkeys.forEach(k => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = '<td class="key">' + k + '</td><td class="val">' + reqHeaders[k].join(', ') + '</td>';
+        reqHtable.appendChild(tr);
+      });
+
+      // Request Body
+      const reqBodyCard = document.getElementById('reqBodyCard');
+      if (req.request_body && req.request_body.length > 0) {
+        reqBodyCard.style.display = 'block';
+        document.getElementById('reqBodySize').innerText = req.request_body.length + ' bytes';
+        try {
+          const parsed = JSON.parse(req.request_body);
+          document.getElementById('reqBodyContent').innerText = JSON.stringify(parsed, null, 2);
+        } catch (e) {
+          document.getElementById('reqBodyContent').innerText = req.request_body;
+        }
+      } else {
+        reqBodyCard.style.display = 'none';
+      }
+
+      // Response Headers
+      const respHtable = document.getElementById('respHeadersTable');
+      respHtable.innerHTML = '';
+      const respHeaders = req.response_headers || {};
+      const respHkeys = Object.keys(respHeaders);
+      document.getElementById('respHeadersCount').innerText = respHkeys.length;
+      respHkeys.forEach(k => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = '<td class="key">' + k + '</td><td class="val">' + respHeaders[k].join(', ') + '</td>';
+        respHtable.appendChild(tr);
+      });
+
+      // Response Body
+      const respBodyCard = document.getElementById('respBodyCard');
+      if (req.response_body && req.response_body.length > 0) {
+        respBodyCard.style.display = 'block';
+        try {
+          const parsed = JSON.parse(req.response_body);
+          document.getElementById('respBodyContent').innerText = JSON.stringify(parsed, null, 2);
+        } catch (e) {
+          document.getElementById('respBodyContent').innerText = req.response_body;
+        }
+      } else {
+        respBodyCard.style.display = 'none';
+      }
+
+      renderRequestsList();
+    }
+
+    async function replaySelectedRequest() {
+      if (!activeId) return;
+      const btn = document.getElementById('replayBtn');
+      const origText = btn.innerHTML;
+      btn.innerHTML = '&#x23F3; Replaying...';
+      btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/replay/' + activeId, { method: 'POST' });
+        if (!res.ok) throw new Error('Replay failed: ' + res.statusText);
+        const data = await res.json();
+        showToast('Replayed successfully! (' + data.status_code + ')');
+        selectRequest(data.id);
+      } catch (err) {
+        showToast('Replay error: ' + err.message);
+      } finally {
+        btn.innerHTML = origText;
+        btn.disabled = false;
+      }
+    }
+
+    function copyCurl() {
+      const req = allRequests.find(r => r.id === activeId);
+      if (!req || !req.curl_cmd) return;
+      navigator.clipboard.writeText(req.curl_cmd);
+      showToast('cURL command copied to clipboard!');
+    }
+
+    async function clearRequests() {
+      await fetch('/api/requests', { method: 'DELETE' });
+      allRequests = [];
+      activeId = null;
+      document.getElementById('emptyState').style.display = 'block';
+      document.getElementById('detailsContent').style.display = 'none';
+      renderRequestsList();
+      showToast('Request logs cleared');
+    }
+
+    function filterRequests() { renderRequestsList(); }
+
+    async function fetchStats() {
+      try {
+        const res = await fetch('/api/stats');
+        currentStats = await res.json();
+
+        // Update public toggle button
+        const pubBtn = document.getElementById('publicToggleBtn');
+        if (currentStats.is_global_on) {
+          pubBtn.innerText = '🔴 Disable Worldwide';
+          pubBtn.className = 'btn btn-secondary';
+        } else {
+          pubBtn.innerText = '🌍 Enable Worldwide';
+          pubBtn.className = 'btn btn-purple';
+        }
+
+        // Default URL update if input not focused
+        if (document.activeElement !== document.getElementById('topUrlInput')) {
+          selectPresetUrl(activePreset);
+        }
+      } catch (e) {}
+    }
+
+    async function init() {
+      try {
+        const res = await fetch('/api/requests');
+        allRequests = await res.json();
+        renderRequestsList();
+        if (allRequests.length > 0) selectRequest(allRequests[0].id);
+      } catch (e) {}
+
+      await fetchStats();
+      await loadPublishedFiles();
+      setInterval(fetchStats, 3000);
+
+      const sse = new EventSource('/api/events');
+      sse.addEventListener('request', (event) => {
+        const newReq = JSON.parse(event.data);
+        allRequests.unshift(newReq);
+        renderRequestsList();
+        if (!activeId) selectRequest(newReq.id);
+        fetchStats();
+      });
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>
